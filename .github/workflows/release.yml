@@ -1,0 +1,20 @@
+# Pushing a tag v<version> publishes that version's CHANGELOG.md entry as a GitHub release.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          heading=$(grep -m1 -F "## ${TAG#v} (" CHANGELOG.md) || { echo "expected a heading '## ${TAG#v} (format v<n>)' in CHANGELOG.md; found none"; exit 1; }
+          awk -v h="$heading" '$0 == h {on = 1; next} /^## / {on = 0} on' CHANGELOG.md |
+            sed "s|](docs/|](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/|g" > notes.md
+          gh release create "$TAG" --verify-tag --title "v${heading#\#\# }" --notes-file notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}

@@ -25,7 +25,7 @@ _Avoid_: plugin, hook, installer
 ### Where it comes from
 
 **Agentfiles**:
-The public tool: the scripts, the core, the templates it ships and the docs, in the agentfiles repo that teams clone and pull and never edit.
+The public tool: the scripts, the core, the templates it ships and the docs, in the agentfiles repo (`agentfiles-tool` on GitHub) that teams clone and pull and never edit.
 _Avoid_: starter, upstream, base
 
 **Core**:

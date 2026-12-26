@@ -7,9 +7,9 @@ The skills and rules our coding agents share (Claude Code, Codex, Cursor, OpenCo
 In any folder you keep projects in, as long as its path has no spaces (sync stops on one):
 
 ```sh
-git clone {{agentfiles}}.git
+git clone {{agentfiles}}.git agentfiles-tool
 git clone {{origin}}
-agentfiles/bin/sync --repo {{clone}} --me <your name>
+agentfiles-tool/bin/sync --repo {{clone}} --me <your name>
 ```
 
 `--me` creates your own folder in `people/`; leave it out to get `shared/` only. After every pull of either repo, run `bin/sync` again and start a new chat. Or ask your agent to "update agentfiles".

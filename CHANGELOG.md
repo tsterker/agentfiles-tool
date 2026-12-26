@@ -2,6 +2,13 @@
 
 Each release names its `agentfiles.txt` format. When the format changes, its entry says what a team repo must change; releases that keep the format ask nothing of a team.
 
+## 0.3.4 (format v2)
+
+The agentfiles repo is now github.com/tsterker/agentfiles-tool, so a team repo can be called `agentfiles`. A team repo changes nothing; old URLs redirect, and existing clones pull as before.
+
+- A new team repo's README clones the tool into `agentfiles-tool`.
+- Every version has a tag `v<version>` and a [GitHub release](https://github.com/tsterker/agentfiles-tool/releases) with its entry from this file.
+
 ## 0.3.3 (format v2)
 
 A `SKILL.md` inside a skill's folder, such as one in a project template the skill ships, is part of that skill, no longer a skill of its own. A team repo changes nothing, except that sync now stops on an `off skill` line for such a skill, since it matches nothing: delete that line.
