@@ -7,7 +7,7 @@ A tool, cloned once and never edited, that gives everyone's coding agents on a t
 ### What gets delivered
 
 **Skill**:
-A folder with a `SKILL.md` that teaches an agent one kind of task; the agent sees its name and description always and reads the rest when a task fits.
+A folder with a `SKILL.md` that teaches an agent one kind of task; the agent sees its name and description always and reads the rest when a task fits. Everything in the folder is part of it, another `SKILL.md` included.
 _Avoid_: command, prompt, plugin
 
 **Rule**:

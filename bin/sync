@@ -126,9 +126,10 @@ read_source() {   # read_source <folder> <label> <followed 0|1> [skill|person]
   has "$SRC" 1 "$dir" && return 0   # each source is read once
   echo "$dir$TAB$label$TAB$followed" >> "$SRC"
   if [ "$only" = skill ]; then echo "$(basename "$dir")$TAB$dir$TAB$label" >> "$SKL"; return 0; fi
-  find "$dir" -name SKILL.md -not -path '*/.git/*' | while IFS= read -r p; do
-    echo "$(basename "$(dirname "$p")")$TAB$(dirname "$p")$TAB$label"
-  done >> "$SKL"
+  # a skill is its whole folder, so a SKILL.md below one, such as in a template it ships, is part of it
+  find "$dir" -name SKILL.md -not -path '*/.git/*' | sed 's|/SKILL\.md$||' | awk -F/ -v l="$label" '
+    { d[NR] = $0; n[NR] = $NF; s[$0] = 1 }
+    END { for (i = 1; i <= NR; i++) { p = d[i]; while (sub(/\/[^\/]*$/, "", p) && !(p in s)) ; if (!(p in s)) print n[i] "\t" d[i] "\t" l } }' >> "$SKL"
   for p in "$dir"/rules/*.md; do if [ -f "$p" ]; then echo "$p$TAB$label" >> "$RUL"; fi; done
   [ "$only" != person ] || return 0   # a colleague's init scripts and agentfiles.txt stay theirs
   for p in "$dir"/init/*.sh; do if [ -f "$p" ]; then echo "$(basename "$p")$TAB$p$TAB$label$TAB$followed" >> "$INI"; fi; done

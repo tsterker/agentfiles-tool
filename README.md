@@ -30,7 +30,7 @@ Each of `shared/` and `people/<x>/` is a source:
 
 ```
 agentfiles.txt             what this source uses, turns off and keeps
-skills/…/<name>/SKILL.md   hand-made skills, grouped in subfolders as you like
+skills/…/<name>/SKILL.md   hand-made skills, grouped in subfolders as you like; a SKILL.md inside a skill is part of it
 rules/*.md                 rules: every markdown file, taken as it is
 init/*.sh                  setup links can't do; run on every sync
 ```
