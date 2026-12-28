@@ -1,6 +1,6 @@
 #!/bin/bash
 # Puts a team repo's skills and rules in place for Claude Code, Codex, Cursor and OpenCode, for one person.
-# Usage: bin/sync [--repo <path>] [--me <name>] [--clean]
+# Usage: bin/sync [--repo <path>] [--me <name>] [--draft <skill folder> | --end-draft <name>] [--clean]
 set -euo pipefail
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
@@ -15,7 +15,7 @@ shopt -s dotglob   # globs include hidden entries, so nothing in a folder sync o
 
 AGENTFILES=$(cd "$(dirname "$0")/.." && pwd -P)
 FORMAT=v2                     # the one agentfiles.txt format this release reads
-LOCAL=$AGENTFILES/.local         # me and the team repo, for this machine; gitignored
+LOCAL=$AGENTFILES/.local         # team repo, me and drafts on this machine; gitignored
 CACHE=$HOME/.cache/agentfiles
 SKILL_DIRS="$HOME/.claude/skills $HOME/.agents/skills"
 RULE_DIR=$HOME/.claude/rules
@@ -28,14 +28,19 @@ WRITTEN=".codex/AGENTS.md .config/opencode/AGENTS.md $PLUGIN $GUARD"
 # Names the harnesses themselves put in the folders sync owns.
 HARNESS_KEEP="synced .trash .system"   # Claude Code: claude.ai account skills, removed skills; Codex: built-in skills
 TAB=$(printf '\t')
-ME= REPO= CLEAN=
+ME='' REPO='' CLEAN='' DRAFT='' END_DRAFT=''
 
 while [ $# -gt 0 ]; do
   case $1 in
     --me) [ $# -ge 2 ] || die "--me needs a name"; ME=$2; shift 2 ;;
     --repo) [ $# -ge 2 ] || die "--repo needs a path"; REPO=$2; shift 2 ;;
+    --draft|--end-draft)
+      [ -z "$DRAFT$END_DRAFT" ] || die "expected one draft change, got another '$1'"
+      [ -n "${2:-}" ] || die "$1 needs a skill folder (--draft) or name (--end-draft)"
+      if [ "$1" = --draft ]; then DRAFT=$2; else END_DRAFT=$2; fi
+      shift 2 ;;
     --clean) CLEAN=1; shift ;;
-    *) die "unknown argument '$1'; expected --repo <path>, --me <name> or --clean" ;;
+    *) die "unknown argument '$1'; expected --repo, --me, --draft, --end-draft or --clean" ;;
   esac
 done
 
@@ -56,7 +61,10 @@ case $ME in *[!a-z0-9._-]*) die "--me takes a name of a-z, 0-9, '.', '_' and '-'
 case $TEAM in *[[:space:]]*) die "expected a team repo path without spaces; got '$TEAM'" ;; esac
 [ "$TEAM" != "$AGENTFILES" ] || die "expected a team repo of its own; got the agentfiles repo itself. Clone your team's project elsewhere"
 [ -e "$TEAM/.git" ] || [ -d "$TEAM/.jj" ] || die "expected a git repo at $TEAM; found a plain folder. Clone your team's project there first"
-{ [ -z "$ME" ] || echo "me $ME"; echo "repo $TEAM"; } > "$LOCAL"
+identity() { [ -z "$ME" ] || echo "me $ME"; echo "repo $TEAM"; }
+# First-time setup also remembers the team if sync stops to ask about --clean.
+previous=$(saved draft)
+[ -n "$previous" ] || identity > "$LOCAL"
 
 [ -f "$TEAM/shared/agentfiles.txt" ] || die "expected shared/agentfiles.txt in $TEAM; it's missing. bin/init $TEAM makes a new team repo"
 MINE= OWN=shared/agentfiles.txt   # without a me, sync gets shared/ only
@@ -207,6 +215,50 @@ OFF=$OFF_SKILLS awk -F"$TAB" '   # through the environment: BSD awk rejects a -v
   !($1 in dir) { dir[$1] = $2; from[$1] = $3; print $1 "\t" $2 }
   END { exit bad }' "$SKL" > "$SKILLS" || exit 1
 
+# A draft replaces only the link for an enabled git skill, after off and name checks.
+DRAFTS=$W/drafts   # exact git skill folder (including ref), live folder
+touch "$DRAFTS"
+if [ -n "$DRAFT" ]; then
+  [ -f "$DRAFT/SKILL.md" ] || die "expected a skill folder, found no $DRAFT/SKILL.md"
+  folder=$(CDPATH='' cd -L -- "$DRAFT" && pwd -L)
+  name=${folder##*/}
+  live=$(CDPATH='' cd -- "$folder" && pwd -P)
+  [ "${live##*/}" = "$name" ] || die "expected a checkout of $name, got $live"
+  case $live in
+    *"$TAB"*|*$'\n'*) die "expected a draft path without tabs or newlines, got '$live'" ;;
+    "$CACHE"/*) die "expected your checkout, got a cached skill at $live" ;;
+  esac
+  origin=$(awk -F"$TAB" -v n="$name" '$1 == n {print $2}' "$SKILLS")
+  case $origin in "$CACHE/git/"*|"$CACHE/follow/"*) ;; *) die "expected an enabled git skill named $name, got ${origin:-no match}" ;; esac
+  echo "$origin$TAB$live" >> "$DRAFTS"
+fi
+if [ -n "$previous" ] && [ "$(saved repo)" = "$TEAM" ] && [ "$(saved me)" = "$ME" ]; then
+  while IFS="$TAB" read -r origin live; do
+    name=${origin##*/}
+    case $origin in "$CACHE/git/"*|"$CACHE/follow/"*) ;; *) die "expected a git skill for the draft in .local, got '$origin'" ;; esac
+    [ "${live##*/}" = "$name" ] || die "expected a draft of $name in .local, got '$live'"
+    if [ "$name" = "$END_DRAFT" ]; then END_DRAFT=; continue; fi
+    has "$DRAFTS" 1 "$origin" && continue
+    if ! has "$SKILLS" 2 "$origin"; then
+      echo "  Ending draft $name: $(rel "$origin") is no longer selected." >&2
+    elif [ ! -f "$live/SKILL.md" ]; then
+      echo "  Ending draft $name: missing $live/SKILL.md, using $(rel "$origin")." >&2
+    else
+      echo "$origin$TAB$live" >> "$DRAFTS"
+    fi
+  done <<< "$previous"
+elif [ -n "$previous" ]; then
+  echo "  Ending drafts: team repo or person changed." >&2
+fi
+[ -z "$END_DRAFT" ] || die "expected an active draft named $END_DRAFT, found none"
+if [ -s "$DRAFTS" ]; then
+  awk -F"$TAB" 'NR == FNR { live[$1] = $2; next } { print $1 "\t" ($2 in live ? live[$2] : $2) }' "$DRAFTS" "$SKILLS" > "$W/live"
+  SKILLS=$W/live
+fi
+show_drafts() {
+  while IFS="$TAB" read -r origin live; do echo "  ${Y}draft${N} ${origin##*/} -> $(rel "$live")"; done < "$DRAFTS"
+}
+
 OFF=$OFF_RULES awk -F"$TAB" '
   BEGIN { n = split(ENVIRON["OFF"], o, "\n"); for (i = 1; i <= n; i++) skip[o[i]] = 1 }
   skip[$1] { next }
@@ -318,13 +370,14 @@ if [ -s "$FOREIGN" ] && [ -z "$CLEAN" ]; then
   echo "  ${D}Each one, with where it points: ~/.cache/agentfiles/plan.txt${N}"
 
   section "What sync would set up"
+  show_drafts
   echo "  ${B}skills${N}  $(cut -f1 "$SKILLS" | sort | paste -sd ' ' -)"
   echo "  ${B}rules${N}   $(cut -f1 "$RULES" | sed 's/^agentfiles-//' | paste -sd ' ' -), for Claude Code, Codex, OpenCode and Cursor"
 
   section "Changed nothing" "$B$G"
   echo "  Nothing in your harnesses changed. Next:"
-  echo "  - adjust $OWN (use, off, keep) and run ${B}bin/sync${N} again, or"
-  echo "  - run ${B}bin/sync --clean${N}: it moves what's in the way to ~/.cache/agentfiles/removed-<date>/ and sets up."
+  echo "  - adjust $OWN (use, off, keep) and repeat the same sync command, or"
+  echo "  - repeat it with ${B}--clean${N} to move what's in the way to ~/.cache/agentfiles/removed-<date>/ and set up."
   echo "  ${D}Text you added to a file sync writes, such as ~/.codex/AGENTS.md, belongs in ${ME:+people/$ME/}rules/ of the team repo.${N}"
   exit 1
 fi
@@ -370,6 +423,9 @@ done
 rm -rf "$CACHE/rules" && cp -R "$W/rule-copies" "$CACHE/rules"
 while IFS="$TAB" read -r p target; do ln -sfn "$target" "$p"; done < "$LINKS"
 cp "$LINKS" "$CACHE/links"
+if [ -n "$previous" ] || [ -s "$DRAFTS" ]; then
+  { identity; sed 's/^/draft /' "$DRAFTS"; } > "$LOCAL"
+fi
 for w in $WRITTEN; do
   mkdir -p "$(dirname "$HOME/$w")" && rm -rf "${HOME:?}/$w" && cp -R "$STAGE/$w" "$HOME/$w"
 done
@@ -389,4 +445,5 @@ section "Synced" "$B$G"
 echo "  $(wc -l < "$SKILLS" | tr -d ' ') skills and $(wc -l < "$RULES" | tr -d ' ') rule files for ${ME:-the team} from $(echo "$TEAM" | tilde)${offs:+ ${D}(off: $offs)${N}}. New ones load in a new chat."
 echo "  ${D}Core, from agentfiles and always on: $CORE${N}"
 [ -n "$ME" ] || echo "  ${D}No person folder, so shared/ only: bin/sync --me <name> adds yours.${N}"
+show_drafts
 sort -u "$FOLLOWED" | while IFS= read -r u; do echo "  ${Y}following${N} $u"; done

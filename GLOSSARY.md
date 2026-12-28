@@ -66,6 +66,9 @@ _Avoid_: opt-in, subscribe, import
 A use of a git branch rather than a tag or commit, fetched again on every sync.
 _Avoid_: track, latest, float
 
+**Draft**:
+A live checkout of one enabled git skill, selected on this machine for the current team repo and person. The git source stays selected underneath.
+
 **Off**:
 A line dropping a skill, rule or init script one would otherwise get, wherever it comes from except the core.
 _Avoid_: disable, park, mute, blocklist

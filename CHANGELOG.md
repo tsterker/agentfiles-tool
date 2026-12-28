@@ -2,6 +2,10 @@
 
 Each release names its `agentfiles.txt` format. When the format changes, its entry says what a team repo must change; releases that keep the format ask nothing of a team.
 
+## 0.3.5 (format v2)
+
+Try an enabled git skill from a checkout on one machine with `bin/sync --draft <skill folder>`. Return to the git source with `bin/sync --end-draft <name>`. Team repos need no changes.
+
 ## 0.3.4 (format v2)
 
 The agentfiles repo is now github.com/tsterker/agentfiles-tool, so a team repo can be called `agentfiles`. A team repo changes nothing; old URLs redirect, and existing clones pull as before.

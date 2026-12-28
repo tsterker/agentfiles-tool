@@ -5,7 +5,11 @@ description: Agentfiles, the user's skills and rules: a team repo that the agent
 
 # Agentfiles
 
-First, **find the two repos and me.** The agentfiles repo is `git -C "$(cd <this skill's folder> && pwd -P)" rev-parse --show-toplevel`; its `.local` names the team `repo` and, when the user has a folder there, `me`. Its `README.md` has the layout, the `agentfiles.txt` forms and the principles. You change only the team repo; agentfiles changes by pull. Use each repo's version control throughout: `jj` when it has `.jj/`, else `git`.
+First, **find the two repos and me.** The agentfiles repo is `git -C "$(cd <this skill's folder> && pwd -P)" rev-parse --show-toplevel`; its `.local` names the team `repo` and, when the user has a folder there, `me`. Its `README.md` has the layout, the `agentfiles.txt` forms and the principles. Change installed guidance in the team repo, with the local trial below as the exception. Update agentfiles itself by pull. Use each repo's version control throughout: `jj` when it has `.jj/`, else `git`.
+
+## Try a git skill locally
+
+For one chat, read the user's checkout directly. For a live trial across projects on this machine, follow [Try a git skill on one machine](../../../README.md#try-a-git-skill-on-one-machine). Confirm the draft path in the sync summary and the links under `~/.agents/skills/` and `~/.claude/skills/`. To end the trial, use `bin/sync --end-draft <name>` and verify both links return to git. Leave the team repo and cache contents to sync. No commit is needed to select a draft.
 
 ## Change something
 
@@ -21,7 +25,7 @@ First, **find the two repos and me.** The agentfiles repo is `git -C "$(cd <this
 
 ## Tune behaviour
 
-1. **Find the cause.** Search what the user gets for what led to the behaviour, and quote those lines: the core, `shared/`, `people/<me>/`, and every source their `agentfiles.txt` files use, fetched git sources (`~/.cache/agentfiles/git/`) included. When none did, say it's the agent's default and that a rule can change it.
+1. **Find the cause.** Search what the user gets for what led to the behaviour, and quote those lines: the core, `shared/`, `people/<me>/`, and every source their `agentfiles.txt` files use, fetched git sources included. For a skill, resolve `~/.agents/skills/<name>` first. A local draft may be active. When none did, say it's the agent's default and that a rule can change it.
 2. **Propose the smallest change** and its effect:
    - the user's own rule or skill: edit it;
    - a rule or skill from shared, a colleague or git: an `off` line in their `agentfiles.txt`, plus their own replacement in `people/<me>/` under a new name when they want different wording (`off` drops every rule or skill of its name); when it would help everyone, also a shared change for the team.

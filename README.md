@@ -97,11 +97,26 @@ Or just ask your agent: "make that a skill of mine", "turn off X", "use Ana's re
 | add a skill | `people/<you>/skills/<name>/SKILL.md` |
 | add a rule | a line in `people/<you>/rules/<topic>.md` |
 | use or drop a colleague's skills, a folder or a git source | a `use`, `follow` or `off` line in your `agentfiles.txt` |
+| try a git skill from your checkout on this machine | [start a draft](#try-a-git-skill-on-one-machine) |
 | run setup that links can't do | a script in `init/`; it must be safe to run again, and its failure stops sync |
 | let an app install its skill where sync owns everything | a `keep` line, and an `init/` script that checks the app did |
 | give a skill, rule or line to everyone | move it into `shared/`, agreed with the team |
 | move to a new agentfiles release | pull agentfiles; when sync stops on the format, `CHANGELOG.md` says what to change |
 | check that every harness sees your skills and rules | `bin/probe`, once sync has set up; it asks each harness for a throwaway rule and skill, then removes them |
+
+## Try a git skill on one machine
+
+To try an edit in one chat, ask the agent to read the checkout directly. To use it across projects, start a **draft** for a skill you already get through `use git` or `follow git`. Run these from the agentfiles repo, substituting your skill folder and name.
+
+```sh
+bin/sync --draft ~/projects/my-package/skills/my-skill
+# Edit the checkout. Each save is live. Start a new chat for a fresh read.
+bin/sync --end-draft my-skill
+```
+
+Look for `draft my-skill -> …` in the sync summary. The tool remembers the draft path in its ignored `.local` file across syncs. Git sources still sync normally, including other skills, rules and init scripts. Only the named skill links to the checkout.
+
+Switching team repo or person ends all drafts. Turning the skill off, changing its git source, ref or folder, or losing the local `SKILL.md` ends that draft on the next sync. Sync reports the change and uses the regular selection. Starting it again takes an explicit `--draft`.
 
 ## Tune it as you go
 
