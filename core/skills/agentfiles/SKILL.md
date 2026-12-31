@@ -15,7 +15,7 @@ For one chat, read the user's checkout directly. For a live trial across project
 
 1. **Pick the place.** Work in `people/<me>/` of the team repo. Use `shared/` only when the user says it's for everyone or the team. With no `me`, offer `bin/sync --me <name>` for a folder of their own, or `shared/`.
 2. **Pick the kind.**
-   - **Rule**: guidance that must hold in every chat, in one line: `- **<name>**: When <situation>: <do>.` Add it to the `rules/<topic>.md` named for what the agent is doing when it applies (`replies`, `facts`, `git`, `tickets`), or a new one. Rules cost attention in every chat, so prefer a skill when the guidance matters only for some tasks.
+   - **Rule**: short Markdown for every chat in `rules/<topic>.md`. Name the file for when it applies. Use separate files for guidance people might turn off independently. Prefer a skill for task-specific detail.
    - **Skill**: a procedure or knowledge needed for some tasks: `skills/<name>/SKILL.md`, its frontmatter `name` equal to the folder name and a `description` saying what it is and when to use it. The name must be unique across everything the user gets; `<me>-<name>` is a safe default.
    - **A line in `agentfiles.txt`**: `use` or `follow` a person, skill, folder or git source; `off` a skill, rule or init script; `keep` a name another tool installs. A git source pins a tag or full commit with `use`; `follow` a branch only when the user asks for it, after naming the risk: whoever pushes to it shapes their agent.
    - **Init script**: setup links can't do, such as installing a plugin or checking that an app installed its skill: `init/<name>.sh`, safe to run again.
@@ -25,10 +25,11 @@ For one chat, read the user's checkout directly. For a live trial across project
 
 ## Tune behaviour
 
-1. **Find the cause.** Search what the user gets for what led to the behaviour, and quote those lines: the core, `shared/`, `people/<me>/`, and every source their `agentfiles.txt` files use, fetched git sources included. For a skill, resolve `~/.agents/skills/<name>` first. A local draft may be active. When none did, say it's the agent's default and that a rule can change it.
+1. **Find the cause.** Search what the user gets for what led to the behaviour, and quote those lines. Cite a rule by its source path, optionally a heading or bullet. Check the core, `shared/`, `people/<me>/`, and every source their `agentfiles.txt` files use, fetched git sources included. For a skill, resolve `~/.agents/skills/<name>` first. A local draft may be active. When none did, say it's the agent's default and that a rule can change it.
 2. **Propose the smallest change** and its effect:
    - the user's own rule or skill: edit it;
-   - a rule or skill from shared, a colleague or git: an `off` line in their `agentfiles.txt`, plus their own replacement in `people/<me>/` under a new name when they want different wording (`off` drops every rule or skill of its name); when it would help everyone, also a shared change for the team.
+   - a skill from elsewhere: `off skill <name>` and a replacement under a new name if needed.
+   - a rule from elsewhere: `off rule <source>/rules/<file>.md` in their `agentfiles.txt` (format v3). Use the exact path shown after `From` in the combined rules. If they want to drop only part, explain what else the file contains and propose a split or a personal replacement that keeps the rest. The core stays on.
 3. Once they agree, continue with steps 3 to 5 of **Change something**.
 
 ## Update

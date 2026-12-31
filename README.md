@@ -3,7 +3,7 @@
 A tool that gives a team's coding agents (Claude Code, Codex, Cursor, OpenCode) the same skills and rules, from a team repo where everyone also has a folder of their own that colleagues can borrow from. You clone agentfiles and pull it; you never edit it. What you tune lives in your team repo.
 
 - **Skill**: a folder with a `SKILL.md` that teaches an agent one kind of task. The agent always sees its name and description and reads the rest when a task fits.
-- **Rule**: one line every agent reads in every chat, shaped `- **name**: When <situation>: <do>`. Each one costs attention in every chat, so keep them few.
+- **Rule**: [Markdown](#rules) every agent reads in every chat. Keep it short.
 
 The other terms are in [GLOSSARY.md](GLOSSARY.md); why it's a tool and not a fork: [docs/adr/0001-agentfiles-is-a-tool.md](docs/adr/0001-agentfiles-is-a-tool.md).
 
@@ -15,7 +15,7 @@ The other terms are in [GLOSSARY.md](GLOSSARY.md); why it's a tool and not a for
 4. **Nothing unasked.** A colleague's skills or a git source reaches you only through a `use` line, yours or your team's; a template only when the person creating the team repo names it, and from then on its files are the team's. Sync never moves or replaces anything it didn't make unless you run `--clean`.
 5. **All or nothing.** Sync either owns every folder and file your harnesses read skills and rules from, or changes nothing and shows its plan. It leaves `keep` names alone, and reports the subagents, hooks, MCP servers and plugins it doesn't manage.
 6. **Git is the archive.** Delete what only you use; turn off what others still use.
-7. **The core runs agentfiles, nothing more.** Everyone gets the `agentfiles` skill and its `agentfiles-first` rule, which send skill and rule changes through the team repo, with no way to turn them off. How your agent works on anything else (branches, pushing, how it replies) comes from your team repo.
+7. **The core runs agentfiles, nothing more.** Everyone gets the `agentfiles` skill and the rule in `core/rules/agentfiles.md`, which send skill and rule changes through the team repo, with no way to turn them off. How your agent works on anything else (branches, pushing, how it replies) comes from your team repo.
 
 ## Layout
 
@@ -31,7 +31,7 @@ Each of `shared/` and `people/<x>/` is a source:
 ```
 agentfiles.txt             what this source uses, turns off and keeps
 skills/…/<name>/SKILL.md   hand-made skills, grouped in subfolders as you like; a SKILL.md inside a skill is part of it
-rules/*.md                 rules: every markdown file, taken as it is
+rules/*.md                 always-on Markdown
 init/*.sh                  setup links can't do; run on every sync
 ```
 
@@ -45,19 +45,26 @@ templates/starter/         a first set of skills and rules, copied once by bin/i
 CHANGELOG.md               what each release changes, and what a team repo must change
 ```
 
+## Rules
+
+Write short Markdown in `rules/<topic>.md`. Leave out frontmatter so [Claude loads it for every path](https://code.claude.com/docs/en/memory#path-specific-rules). Sync takes each file whole. Cite its path and, when useful, a heading, bullet or quote. Split guidance into separate files if you want to turn it off independently.
+
+Use the path shown after `From` in the combined rules. For example, `off rule shared/rules/replies.md` leaves `people/ana/rules/replies.md` in place. For a folder or git source, use the folder path or URL from the `use` or `follow` line plus `/rules/<file>.md`. Choose filenames without spaces or `#` so they fit on an `off` line.
+
 ## agentfiles.txt
 
-Every line is `<verb> <kind> <what>`; everything after a `#` is skipped. Line order doesn't matter, and `off` always wins wherever it sits, except against the core. Every name must be unique across what you get: sync stops on a clash naming both, and `off` drops every skill or rule of that name, so a replacement for one you turn off needs a new name. Starting your own with your name (`tim-foo`) avoids most clashes.
+Each selection uses `<verb> <kind> <what>`. A `#` starts a comment. Line order doesn't matter. `off` wins except against the core. Skills and init scripts need unique names within each kind. Turning off a skill drops all copies of that name, so give a replacement a new name.
 
 | Line | What it does |
 |---|---|
-| `format v2` | the file's format; sync stops on any other ([CHANGELOG.md](CHANGELOG.md)) |
+| `format v3` | v2 still works without active `off rule` lines ([CHANGELOG.md](CHANGELOG.md)) |
 | `use person ana` | a colleague's skills and rules; their own lines and init scripts stay theirs |
 | `use skill ana-review` | one skill from a colleague's folder |
 | `use folder ~/my-skills` | a folder on your disk, linked live |
 | `use git https://github.com/o/r/tree/v1.3.2/skills` | a tag or full commit, fetched once into `~/.cache/agentfiles` |
 | `follow git https://github.com/o/r/tree/main/skills` | a branch, fetched on every sync |
-| `off skill grilling` | drops a skill; also `off rule <name>`, `off init <file>.sh` |
+| `off skill grilling` | drops a skill. Use `off init <file>.sh` for an init script |
+| `off rule shared/rules/replies.md` | drops that [rule file](#rules) |
 | `keep my-app` | a name another tool installs in the folders sync owns |
 
 In action: the starter template's [agentfiles.txt](templates/starter/agentfiles.txt), and the [one each person starts with](scaffolding/person/agentfiles.txt), which lists every form as a comment.
@@ -88,14 +95,14 @@ It remembers both, and creates `people/<name>/` with an `agentfiles.txt` listing
 
 **Your existing setup.** If none of your harnesses has skills or rules yet, the first `bin/sync` sets everything up. Otherwise it changes nothing in your harnesses and lists what it would put in place and what's in its way. Adjust your `agentfiles.txt` and run it again until the list looks right. Then `bin/sync --clean` moves what's in its way to `~/.cache/agentfiles/removed-<date>/`; nothing is deleted. From then on, a plain `bin/sync` keeps it that way.
 
-After that, run `bin/sync` whenever you pull either repo or add or remove a skill or rule, then start a new chat. Edits inside an existing skill work at once, and so do rule edits for Claude Code, except in a rule file with a rule turned off; Codex, OpenCode and Cursor get rule edits on the next sync.
+After that, run `bin/sync` whenever you pull either repo or add or remove a skill or rule, then start a new chat. Edits inside an existing skill work at once, and so do rule edits for Claude Code. Codex, OpenCode and Cursor get rule edits on the next sync.
 
 Or just ask your agent: "make that a skill of mine", "turn off X", "use Ana's review skill". The core `agentfiles` skill knows both repos.
 
 | Want to | Do |
 |---|---|
 | add a skill | `people/<you>/skills/<name>/SKILL.md` |
-| add a rule | a line in `people/<you>/rules/<topic>.md` |
+| add a rule | write [Markdown](#rules) in `people/<you>/rules/<topic>.md` |
 | use or drop a colleague's skills, a folder or a git source | a `use`, `follow` or `off` line in your `agentfiles.txt` |
 | try a git skill from your checkout on this machine | [start a draft](#try-a-git-skill-on-one-machine) |
 | run setup that links can't do | a script in `init/`; it must be safe to run again, and its failure stops sync |
@@ -127,9 +134,9 @@ Your agent's habits come from these rules and skills, so you change them by talk
 Once you hand it over, sync owns these, all or nothing:
 
 - `~/.claude/skills/` and `~/.agents/skills/` (Codex): links to your skills. Also `~/.codex/skills/`, `~/.cursor/skills/` and `~/.config/opencode/skills/`, which it keeps empty. Cursor reads all four, so it lists each skill twice.
-- `~/.claude/rules/`: links to your rule files, or to a copy without the rules you turned off. `~/.codex/AGENTS.md` and `~/.config/opencode/AGENTS.md`: your rules as text. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.override.md`: kept absent, since they'd add to or replace those; rules go in `rules/`.
+- `~/.claude/rules/`: live links to enabled rule files. `~/.codex/AGENTS.md` and `~/.config/opencode/AGENTS.md`: your rules as text. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.override.md`: kept absent, since they'd add to or replace those; rules go in `rules/`.
 - `~/.cursor/plugins/local/`: your rules as the plugin `agentfiles-rules`, which the Cursor IDE and T3 Code read. A plugin another tool puts there needs a `keep` line. `~/.cursor/rules/`: a guard warns when the plugin rules are missing. In Cursor / Grok Build, try a fresh chat and check Context Usage → Rules → Project Rules for the plugin. The legacy `cursor-agent` CLI is unsupported.
-- `~/.cache/agentfiles/`: git sources, rule copies, and what `--clean` moved aside.
+- `~/.cache/agentfiles/`: git sources and what `--clean` moved aside.
 
 It lists the subagents, hooks, MCP servers and plugins it finds, and runs your init scripts. It needs `git` and `jq` and stops at the start if either is missing.
 

@@ -2,6 +2,12 @@
 
 Each release names its `agentfiles.txt` format. When the format changes, its entry says what a team repo must change; releases that keep the format ask nothing of a team.
 
+## 0.4.0 (format v3)
+
+Rule files are free-form Markdown. Sync labels each file in combined output and links it directly for Claude Code. Headings and bullet names can repeat.
+
+**Migration.** Existing v2 files without active `off rule` lines work unchanged. Before sharing v3 files, update the tool on machines that read them. In each `agentfiles.txt` using `off rule`, change `format v2` to `format v3` and replace each name with its [source path](https://github.com/tsterker/agentfiles-tool/blob/v0.4.0/README.md#rules), for example `off rule shared/rules/replies.md`. This turns off the whole file. Split it first if you still need part of it. Sync stops on a v2 rule switch to avoid silently re-enabling guidance.
+
 ## 0.3.5 (format v2)
 
 Try an enabled git skill from a checkout on one machine with `bin/sync --draft <skill folder>`. Return to the git source with `bin/sync --end-draft <name>`. Team repos need no changes.

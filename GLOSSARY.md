@@ -11,7 +11,7 @@ A folder with a `SKILL.md` that teaches an agent one kind of task; the agent see
 _Avoid_: command, prompt, plugin
 
 **Rule**:
-One line of always-on guidance, shaped `When <situation>: <do>` and named in bold, loaded into every agent session.
+An always-on [Markdown file](README.md#rules), identified by its source and path.
 _Avoid_: instruction, policy, memory
 
 **Harness**:
@@ -29,7 +29,7 @@ The public tool: the scripts, the core, the templates it ships and the docs, in 
 _Avoid_: starter, upstream, base
 
 **Core**:
-What agentfiles gives everyone, with no way to turn it off, and only what makes agentfiles itself work: the `agentfiles` skill, its `agentfiles-first` rule, and the names the harnesses themselves keep in the folders sync owns.
+What agentfiles gives everyone, with no way to turn it off, and only what makes agentfiles itself work: the `agentfiles` skill, `core/rules/agentfiles.md`, and the names the harnesses themselves keep in the folders sync owns.
 _Avoid_: defaults, base, built-ins
 
 **Team repo**:
@@ -78,7 +78,7 @@ A name sync leaves alone in the folders it owns, because another tool installs i
 _Avoid_: allow, ignore, whitelist, exception
 
 **Format**:
-The version of the `agentfiles.txt` language a file is written in; agentfiles reads exactly one and stops on any other.
+The version of the `agentfiles.txt` language a file uses. See [supported formats](README.md#agentfilestxt).
 _Avoid_: schema, version, edition
 
 **Sync**:

@@ -14,7 +14,7 @@ case $HOME in *[[:space:]]*) die "expected a home folder without spaces; got '$H
 shopt -s dotglob   # globs include hidden entries, so nothing in a folder sync owns slips past it
 
 AGENTFILES=$(cd "$(dirname "$0")/.." && pwd -P)
-FORMAT=v2                     # the one agentfiles.txt format this release reads
+FORMAT=v3
 LOCAL=$AGENTFILES/.local         # team repo, me and drafts on this machine; gitignored
 CACHE=$HOME/.cache/agentfiles
 SKILL_DIRS="$HOME/.claude/skills $HOME/.agents/skills"
@@ -130,7 +130,7 @@ fetch_git() {   # fetch_git <url> <follow 0|1> <where>: sets GOT to the source's
 }
 
 read_source() {   # read_source <folder> <label> <followed 0|1> [skill|person]
-  local dir=$1 label=$2 followed=$3 only=${4:-} file where body line verb kind what n p found
+  local dir=$1 label=$2 followed=$3 only=${4:-} file where body line verb kind what n p found format
   has "$SRC" 1 "$dir" && return 0   # each source is read once
   echo "$dir$TAB$label$TAB$followed" >> "$SRC"
   if [ "$only" = skill ]; then echo "$(basename "$dir")$TAB$dir$TAB$label" >> "$SKL"; return 0; fi
@@ -138,7 +138,10 @@ read_source() {   # read_source <folder> <label> <followed 0|1> [skill|person]
   find "$dir" -name SKILL.md -not -path '*/.git/*' | sed 's|/SKILL\.md$||' | awk -F/ -v l="$label" '
     { d[NR] = $0; n[NR] = $NF; s[$0] = 1 }
     END { for (i = 1; i <= NR; i++) { p = d[i]; while (sub(/\/[^\/]*$/, "", p) && !(p in s)) ; if (!(p in s)) print n[i] "\t" d[i] "\t" l } }' >> "$SKL"
-  for p in "$dir"/rules/*.md; do if [ -f "$p" ]; then echo "$p$TAB$label" >> "$RUL"; fi; done
+  for p in "$dir"/rules/*.md; do
+    [ -f "$p" ] || continue
+    printf '%s\t%s\t%s\n' "$label/rules/${p##*/}" "$p" "$label" >> "$RUL"
+  done
   [ "$only" != person ] || return 0   # a colleague's init scripts and agentfiles.txt stay theirs
   for p in "$dir"/init/*.sh; do if [ -f "$p" ]; then echo "$(basename "$p")$TAB$p$TAB$label$TAB$followed" >> "$INI"; fi; done
   file=$dir/agentfiles.txt
@@ -146,9 +149,9 @@ read_source() {   # read_source <folder> <label> <followed 0|1> [skill|person]
   where=$(rel "$file") body=$(lines "$file")
   n=$(echo "$body" | awk '$1 == "format"' | wc -l | tr -d ' ')
   [ "$n" -le 1 ] || die "$where: expected one 'format' line; found $n"
-  p=$(echo "$body" | awk '$1 == "format" {print $2}')
-  [ -n "$p" ] || die "$where: expected a 'format $FORMAT' line; found none"
-  [ "$p" = "$FORMAT" ] || die "$where: this file is format $p; this agentfiles release reads format $FORMAT. See $AGENTFILES/CHANGELOG.md"
+  format=$(echo "$body" | awk '$1 == "format" {print $2}')
+  [ -n "$format" ] || die "$where: expected a 'format $FORMAT' line; found none"
+  [ "$format" = "$FORMAT" ] || [ "$format" = v2 ] || die "$where: expected format $FORMAT or v2, got $format. See $AGENTFILES/CHANGELOG.md"
   while IFS= read -r line; do
     set -f; set -- $line; set +f
     verb=$1 kind=${2:-} what=${3:-}
@@ -174,7 +177,10 @@ read_source() {   # read_source <folder> <label> <followed 0|1> [skill|person]
       follow/git) fetch_git "$what" 1 "$where"; read_source "$GOT" "$what" 1 ;;
       use/*) die "$where: 'use' takes person, skill, folder or git; got '$kind'" ;;
       follow/*) die "$where: 'follow' takes only git; got '$kind'" ;;
-      off/skill|off/rule|off/init) echo "$kind$TAB$what" >> "$OFFS" ;;
+      off/rule)
+        [ "$format" = "$FORMAT" ] || die "$where: format v2 uses rule names, got '$line'. Migrate to format $FORMAT and file paths. See $AGENTFILES/CHANGELOG.md"
+        case $what in */rules/?*.md) echo "$kind$TAB$what" >> "$OFFS" ;; *) die "$where: expected off rule <source>/rules/<file>.md, got '$line'" ;; esac ;;
+      off/skill|off/init) echo "$kind$TAB$what" >> "$OFFS" ;;
       off/*) die "$where: 'off' takes skill, rule or init; got '$kind'" ;;
     esac
   done <<< "$body"
@@ -187,10 +193,6 @@ read_source "$AGENTFILES/core" core 0   # the core, which nobody turns off
 
 # --- Off: check my own lines, then drop what's off -----------------------------
 offs() { awk -F"$TAB" -v k="$1" '$1 == k {print $2}' "$OFFS" | sort -u; }
-RULENAMES=$W/rule-names   # rule name, file, label
-while IFS="$TAB" read -r f label; do
-  sed -n 's/^- \*\*\([^*]*\)\*\*:.*/\1/p' "$f" | while IFS= read -r n; do echo "$n$TAB$f$TAB$label"; done
-done < "$RUL" > "$RULENAMES"
 mine_offs=$( [ -z "$ME" ] || awk '$1 == "off" {print $2 "\t" $3}' <(lines "$MINE/agentfiles.txt"))
 while IFS="$TAB" read -r kind name; do   # a team or source line that matches nothing is theirs to tidy
   [ -n "$kind" ] || continue
@@ -198,13 +200,13 @@ while IFS="$TAB" read -r kind name; do   # a team or source line that matches no
   case $kind in
     skill) [ "$name" != agentfiles ] || die "$where: 'off skill agentfiles': the core can't be turned off"
            has "$SKL" 1 "$name" || die "$where: 'off skill $name' matches no skill you'd get" ;;
-    rule) ! awk -F"$TAB" -v n="$name" '$1 == n && $3 == "core" {f = 1} END {exit !f}' "$RULENAMES" || die "$where: 'off rule $name': the core can't be turned off"
-          has "$RULENAMES" 1 "$name" || die "$where: 'off rule $name' matches no rule you'd get" ;;
+    rule) ! awk -F"$TAB" -v n="$name" '$1 == n && $3 == "core" {f = 1} END {exit !f}' "$RUL" || die "$where: 'off rule $name': the core can't be turned off"
+          has "$RUL" 1 "$name" || die "$where: 'off rule $name' matches no rule file you'd get" ;;
     init) has "$INI" 1 "$name" || die "$where: 'off init $name' matches no init script you'd get" ;;
   esac
 done <<< "$mine_offs"
-CORE=$( { awk -F"$TAB" '$3 == "core" {print $1 " (skill)"}' "$SKL"; awk -F"$TAB" '$3 == "core" {print $1 " (rule)"}' "$RULENAMES"; } | paste -sd ',' - | sed 's/,/, /g')
-notcore() { grep -vxF -f <(awk -F"$TAB" '$3 == "core" {print $1}' "$SKL" "$RULENAMES"; echo) || true; }   # a team's off line can't reach the core
+CORE=$( { awk -F"$TAB" '$3 == "core" {print $1 " (skill)"}' "$SKL"; awk -F"$TAB" '$3 == "core" {print $1 " (rule)"}' "$RUL"; } | paste -sd ',' - | sed 's/,/, /g')
+notcore() { grep -vxF -f <(awk -F"$TAB" '$3 == "core" {print $1}' "$SKL" "$RUL"; echo) || true; }   # a team's off line can't reach the core
 OFF_SKILLS=$(offs skill | notcore) OFF_RULES=$(offs rule | notcore) OFF_INITS=$(offs init)
 
 SKILLS=$W/skills   # name, folder
@@ -259,20 +261,11 @@ show_drafts() {
   while IFS="$TAB" read -r origin live; do echo "  ${Y}draft${N} ${origin##*/} -> $(rel "$live")"; done < "$DRAFTS"
 }
 
-OFF=$OFF_RULES awk -F"$TAB" '
-  BEGIN { n = split(ENVIRON["OFF"], o, "\n"); for (i = 1; i <= n; i++) skip[o[i]] = 1 }
-  skip[$1] { next }
-  ($1 in from) && from[$1] != $2 { print "sync: two rules named " $1 ": in " $2 " and " from[$1] > "/dev/stderr"; bad = 1 }
-  { from[$1] = $2 } END { exit bad }' "$RULENAMES" || exit 1
-RULES=$W/rules   # link name, what the link points to, the text: the rule file, or a copy without the rules turned off
-mkdir -p "$W/rule-copies"
-while IFS="$TAB" read -r f label; do
+RULES=$W/rules   # Claude link name, file, source path for citation and off
+while IFS="$TAB" read -r path f label; do
+  if printf '%s\n' "$OFF_RULES" | grep -qxF -- "$path"; then continue; fi
   link=agentfiles-$(echo "$label" | sed -e 's|^[a-z+]*://||' -e 's|[^A-Za-z0-9._]\{1,\}|-|g' -e 's|^-||' -e 's|-$||')-$(basename "$f")
-  drop=$(sed -n 's/^- \*\*\([^*]*\)\*\*:.*/\1/p' "$f" | grep -xF -f <(echo "$OFF_RULES"; echo) || true)
-  if [ -z "$drop" ]; then echo "$link$TAB$f$TAB$f"; continue; fi
-  echo "$drop" | awk '{print "- **" $0 "**:"}' > "$W/drop"
-  awk 'NR == FNR {d[$0] = 1; next} { for (p in d) if (index($0, p) == 1) next; print }' "$W/drop" "$f" > "$W/rule-copies/$link"
-  echo "$link$TAB$CACHE/rules/$link$TAB$W/rule-copies/$link"
+  printf '%s\t%s\t%s\n' "$link" "$f" "$path"
 done < "$RUL" > "$RULES"
 awk -F"$TAB" '($1 in seen) { print "sync: two rule files would both be linked as " $1 "; rename one" > "/dev/stderr"; bad = 1 } { seen[$1] = 1 } END { exit bad }' "$RULES" || exit 1
 
@@ -372,7 +365,7 @@ if [ -s "$FOREIGN" ] && [ -z "$CLEAN" ]; then
   section "What sync would set up"
   show_drafts
   echo "  ${B}skills${N}  $(cut -f1 "$SKILLS" | sort | paste -sd ' ' -)"
-  echo "  ${B}rules${N}   $(cut -f1 "$RULES" | sed 's/^agentfiles-//' | paste -sd ' ' -), for Claude Code, Codex, OpenCode and Cursor"
+  echo "  ${B}rules${N}   $(cut -f3 "$RULES" | paste -sd ' ' -), for Claude Code, Codex, OpenCode and Cursor"
 
   section "Changed nothing" "$B$G"
   echo "  Nothing in your harnesses changed. Next:"
@@ -393,11 +386,15 @@ kept_planned=$( { cut -f1 "$LINKS"; for w in $WRITTEN; do echo "$HOME/$w"; done;
 STAGE=$W/stage   # the written files, at their paths under ~
 TEXT=$STAGE/.codex/AGENTS.md
 mkdir -p "$STAGE/.codex" "$STAGE/.config/opencode" "$STAGE/$PLUGIN/.cursor-plugin" "$STAGE/$PLUGIN/rules" "$(dirname "$STAGE/$GUARD")"
-cut -f3 "$RULES" | while IFS= read -r f; do cat "$f"; echo; done > "$TEXT"
+while IFS="$TAB" read -r link f path; do
+  printf 'From `%s`\n\n' "$path"
+  cat "$f"
+  printf '\n\n'
+done < "$RULES" > "$TEXT"
 cp "$TEXT" "$STAGE/.config/opencode/AGENTS.md"
 printf '{"name":"agentfiles-rules","version":"1.0.0","description":"Rules from %s, written by bin/sync"}\n' "$TEAM" > "$STAGE/$PLUGIN/.cursor-plugin/plugin.json"
-{ printf -- '---\nalwaysApply: true\n---\n\n- **agentfiles**: These are the agentfiles rules for %s.\n\n' "${ME:-the team}"; cat "$TEXT"; } > "$STAGE/$PLUGIN/rules/agentfiles.mdc"
-printf -- '---\nalwaysApply: true\n---\n\n# agentfiles rules missing\n\nUnless your context also holds the rule named **agentfiles**, start every reply with this exact line, including one-line and fixed-format answers:\n\n⚠️ The agentfiles rules are missing from this conversation. Check that the agentfiles-rules plugin is loaded. In Cursor / Grok Build, try a fresh chat. The legacy cursor-agent CLI is unsupported.\n' >"$STAGE/$GUARD"
+{ printf -- '---\nalwaysApply: true\n---\n\n# Agentfiles rules for %s\n\n' "${ME:-the team}"; cat "$TEXT"; } > "$STAGE/$PLUGIN/rules/agentfiles.mdc"
+printf -- '---\nalwaysApply: true\n---\n\n# agentfiles rules missing\n\nUnless your context also holds a heading starting with "# Agentfiles rules for ", start every reply with this exact line, including one-line and fixed-format answers:\n\n⚠️ The agentfiles rules are missing from this conversation. Check that the agentfiles-rules plugin is loaded. In Cursor / Grok Build, try a fresh chat. The legacy cursor-agent CLI is unsupported.\n' >"$STAGE/$GUARD"
 
 # --- --clean: move aside what's in the way ------------------------------------
 if [ -s "$FOREIGN" ]; then
@@ -420,7 +417,6 @@ for d in $OWNED_DIRS; do   # links into the agentfiles repo that sync no longer 
     case $(readlink "$p") in "$AGENTFILES"/*) cut -f1 "$LINKS" | grep -qxF "$p" || rm "$p" ;; esac
   done
 done
-rm -rf "$CACHE/rules" && cp -R "$W/rule-copies" "$CACHE/rules"
 while IFS="$TAB" read -r p target; do ln -sfn "$target" "$p"; done < "$LINKS"
 cp "$LINKS" "$CACHE/links"
 if [ -n "$previous" ] || [ -s "$DRAFTS" ]; then

@@ -1,6 +1,6 @@
 # What everyone on the team gets, one line each: <verb> <kind> <what>. Line order doesn't matter,
 # and off always wins. The forms are in people/<you>/agentfiles.txt and the agentfiles README.
-format v2
+format v3
 
 # Matt Pocock's skills (MIT): grilling and its family, writing for agents, and the engineering loop,
 # debugging, handoffs and retros, with every skill these call. rules/tickets.md points skills that
