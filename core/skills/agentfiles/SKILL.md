@@ -15,7 +15,7 @@ For one chat, read the user's checkout directly. For a live trial across project
 
 1. **Pick the place.** Work in `people/<me>/` of the team repo. Use `shared/` only when the user says it's for everyone or the team. With no `me`, offer `bin/sync --me <name>` for a folder of their own, or `shared/`.
 2. **Pick the kind.**
-   - **Rule**: short Markdown for every chat in `rules/<topic>.md`. Name the file for when it applies. Use separate files for guidance people might turn off independently. Prefer a skill for task-specific detail.
+   - **Rule**: short Markdown for every chat in `rules/<topic>.md`. Say when it applies and what to do, in whatever form is clearest. Name the file for when it applies. Use separate files for guidance people might turn off independently. Prefer a skill for task-specific detail.
    - **Skill**: a procedure or knowledge needed for some tasks: `skills/<name>/SKILL.md`, its frontmatter `name` equal to the folder name and a `description` saying what it is and when to use it. The name must be unique across everything the user gets; `<me>-<name>` is a safe default.
    - **A line in `agentfiles.txt`**: `use` or `follow` a person, skill, folder or git source; `off` a skill, rule or init script; `keep` a name another tool installs. A git source pins a tag or full commit with `use`; `follow` a branch only when the user asks for it, after naming the risk: whoever pushes to it shapes their agent.
    - **Init script**: setup links can't do, such as installing a plugin or checking that an app installed its skill: `init/<name>.sh`, safe to run again.

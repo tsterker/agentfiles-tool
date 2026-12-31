@@ -47,7 +47,7 @@ CHANGELOG.md               what each release changes, and what a team repo must 
 
 ## Rules
 
-Write short Markdown in `rules/<topic>.md`. Leave out frontmatter so [Claude loads it for every path](https://code.claude.com/docs/en/memory#path-specific-rules). Sync takes each file whole. Cite its path and, when useful, a heading, bullet or quote. Split guidance into separate files if you want to turn it off independently.
+Write short Markdown in `rules/<topic>.md`. Say when it applies and what to do, in whatever form is clearest. Leave out frontmatter so [Claude loads it for every path](https://code.claude.com/docs/en/memory#path-specific-rules). Sync takes each file whole. Cite its path and, when useful, a heading, bullet or quote. Split guidance into separate files if you want to turn it off independently.
 
 Use the path shown after `From` in the combined rules. For example, `off rule shared/rules/replies.md` leaves `people/ana/rules/replies.md` in place. For a folder or git source, use the folder path or URL from the `use` or `follow` line plus `/rules/<file>.md`. Choose filenames without spaces or `#` so they fit on an `off` line.
 
