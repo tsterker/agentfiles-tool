@@ -2,7 +2,7 @@
 
 A tool that gives a team's coding agents (Claude Code, Codex, Cursor, OpenCode) the same skills and rules, from a team repo where everyone also has a folder of their own that colleagues can borrow from. You clone agentfiles and pull it; you never edit it. What you tune lives in your team repo.
 
-- **Skill**: a folder with a `SKILL.md` that teaches an agent one kind of task. The agent always sees its name and description and reads the rest when a task fits.
+- **Skill**: a folder with a `SKILL.md` that teaches an agent one kind of task. The harness lists its name and may include its description. The agent reads the instructions when a task fits.
 - **Rule**: [Markdown](#rules) every agent reads in every chat. Keep it short.
 
 The other terms are in [GLOSSARY.md](GLOSSARY.md); why it's a tool and not a fork: [docs/adr/0001-agentfiles-is-a-tool.md](docs/adr/0001-agentfiles-is-a-tool.md).
@@ -95,7 +95,9 @@ It remembers both, and creates `people/<name>/` with an `agentfiles.txt` listing
 
 **Your existing setup.** If none of your harnesses has skills or rules yet, the first `bin/sync` sets everything up. Otherwise it changes nothing in your harnesses and lists what it would put in place and what's in its way. Adjust your `agentfiles.txt` and run it again until the list looks right. Then `bin/sync --clean` moves what's in its way to `~/.cache/agentfiles/removed-<date>/`; nothing is deleted. From then on, a plain `bin/sync` keeps it that way.
 
-After that, run `bin/sync` whenever you pull either repo or add or remove a skill or rule, then start a new chat. Edits inside an existing skill work at once, and so do rule edits for Claude Code. Codex, OpenCode and Cursor get rule edits on the next sync.
+Run `bin/sync` after pulling either repo, changing which files you use or editing a rule. Claude Code follows links to rules. Codex, OpenCode and Cursor get copies at sync. Edits inside a linked skill are available on the next file read.
+
+**In an open chat**, the agent may still have the previous text or skill list. The agent making the change checks the installed files and applies it in that chat. In another chat, ask the agent to read the changed rule or `~/.agents/skills/<name>/SKILL.md` if needed. A stale picker can still show a removed name. For automatic discovery in a T3 Cursor thread that stays stale, start a fresh thread.
 
 Or just ask your agent: "make that a skill of mine", "turn off X", "use Ana's review skill". The core `agentfiles` skill knows both repos.
 
@@ -117,7 +119,7 @@ To try an edit in one chat, ask the agent to read the checkout directly. To use 
 
 ```sh
 bin/sync --draft ~/projects/my-package/skills/my-skill
-# Edit the checkout. Each save is live. Start a new chat for a fresh read.
+# Save the edit, then ask the agent to reread the linked SKILL.md.
 bin/sync --end-draft my-skill
 ```
 

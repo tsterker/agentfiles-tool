@@ -12,7 +12,7 @@ git clone {{origin}}
 agentfiles-tool/bin/sync --repo {{clone}} --me <your name>
 ```
 
-`--me` creates your own folder in `people/`; leave it out to get `shared/` only. After every pull of either repo, run `bin/sync` again and start a new chat. Or ask your agent to "update agentfiles".
+`--me` creates your own folder in `people/`; leave it out to get `shared/` only. After every pull of either repo, run `bin/sync` again. In an open chat, ask the agent to reread any changed guidance you need now. Or ask your agent to "update agentfiles".
 
 ## Layout
 

@@ -21,7 +21,13 @@ For one chat, read the user's checkout directly. For a live trial across project
    - **Init script**: setup links can't do, such as installing a plugin or checking that an app installed its skill: `init/<name>.sh`, safe to run again.
 3. **Write it**, then run `bin/sync` in the agentfiles repo. It stops with one line naming any problem; fix that and run it again until it ends with "Synced". When it says "Changed nothing", show the user its summary and `~/.cache/agentfiles/plan.txt`, and help them adjust their `agentfiles.txt`. Run `bin/sync --clean` only when they say so: it moves everything sync didn't make out of their harnesses.
 4. **Commit** in the team repo as its rules say for branches, messages and pushing. Where they say nothing: a Conventional Commits message scoped to the folder (`feat(ana): add release-notes skill`), and ask before pushing. A `shared/` change needs the team's agreement: say so.
-5. **Tell the user** what changed and that a new chat loads it.
+5. **Apply the change** as below and tell the user what changed.
+
+## Apply the change
+
+Check the installed files for this harness (see [What sync changes on your Mac](../../../README.md#what-sync-changes-on-your-mac)). Read changed rules and relevant linked `SKILL.md` files yourself, even if the skill list is stale. Use the current text in this chat. Check that removed entries are gone and stop using them.
+
+Only flag a remaining gap that needs the user. Name the affected behaviour and the smallest action that fixes it. A fresh T3 Cursor thread can restore automatic discovery if the old list persists.
 
 ## Tune behaviour
 
@@ -40,4 +46,4 @@ For one chat, read the user's checkout directly. For a live trial across project
    - new, changed or removed skills and rules they get, and how each changes their agent's behaviour; for a `use git` line whose tag or commit changed, compare the two refs;
    - new skills in colleagues' folders, as candidates;
    - `CHANGELOG.md` entries and README changes that alter how they use either repo.
-4. **Tell the user** that a new chat loads the new skills and rules.
+4. Follow **Apply the change** for the guidance they get.

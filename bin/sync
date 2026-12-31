@@ -438,7 +438,7 @@ done 3< "$INITS"
 # --- Report ---------------------------------------------------------------
 offs=$( { echo "$OFF_SKILLS" | sed 's/$/ (skill)/'; echo "$OFF_RULES" | sed 's/$/ (rule)/'; } | grep -v '^ (' | paste -sd ',' - | sed 's/,/, /g' || true)
 section "Synced" "$B$G"
-echo "  $(wc -l < "$SKILLS" | tr -d ' ') skills and $(wc -l < "$RULES" | tr -d ' ') rule files for ${ME:-the team} from $(echo "$TEAM" | tilde)${offs:+ ${D}(off: $offs)${N}}. New ones load in a new chat."
+echo "  $(wc -l < "$SKILLS" | tr -d ' ') skills and $(wc -l < "$RULES" | tr -d ' ') rule files for ${ME:-the team} from $(echo "$TEAM" | tilde)${offs:+ ${D}(off: $offs)${N}}."
 echo "  ${D}Core, from agentfiles and always on: $CORE${N}"
 [ -n "$ME" ] || echo "  ${D}No person folder, so shared/ only: bin/sync --me <name> adds yours.${N}"
 show_drafts
