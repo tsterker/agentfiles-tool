@@ -443,3 +443,20 @@ echo "  ${D}Core, from agentfiles and always on: $CORE${N}"
 [ -n "$ME" ] || echo "  ${D}No person folder, so shared/ only: bin/sync --me <name> adds yours.${N}"
 show_drafts
 sort -u "$FOLLOWED" | while IFS= read -r u; do echo "  ${Y}following${N} $u"; done
+
+# Check the selected folders once, including any local drafts. Only inspect top-level plain values.
+awk -F"$TAB" '
+  {
+    file = $2 "/SKILL.md"
+    for (n = 1; (getline line < file) > 0; n++) {
+      sub(/\r$/, "", line)
+      if (n == 1) { if (line !~ /^---[[:blank:]]*$/) break; continue }
+      if (line ~ /^(---|\.\.\.)[[:blank:]]*$/) break
+      if (!sub(/^[[:alnum:]_-]+:[[:blank:]]+/, "", line)) continue
+      if (line ~ /^["\047|>#{[]/) continue
+      sub(/[[:blank:]]+#.*/, "", line)
+      if (line ~ /:([[:blank:]]|$)/)
+        print "sync: warning: " file ":" n ": unquoted colon in skill header. Quote the whole value so Cursor can read it."
+    }
+    close(file)
+  }' "$SKILLS" >&2

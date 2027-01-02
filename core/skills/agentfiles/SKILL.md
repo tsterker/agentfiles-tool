@@ -1,6 +1,7 @@
 ---
 name: agentfiles
-description: Agentfiles, the user's skills and rules: a team repo that the agentfiles tool syncs into every harness. Use to add, change or remove a skill or rule, use a colleague's skills or a git source, turn something off, update agentfiles or the team repo and explain what changed, or trace why the agent behaves as it does and tune that. Offer it when the user says "make that a skill/rule", "remember to always…", "turn off X", "use Ana's Y", "update agentfiles", "why did you do that", "stop doing X", or a lesson worth keeping comes up; act once they agree.
+description: >-
+  Agentfiles, the user's skills and rules: a team repo that the agentfiles tool syncs into every harness. Use to add, change or remove a skill or rule, use a colleague's skills or a git source, turn something off, update agentfiles or the team repo and explain what changed, or trace why the agent behaves as it does and tune that. Offer it when the user says "make that a skill/rule", "remember to always…", "turn off X", "use Ana's Y", "update agentfiles", "why did you do that", "stop doing X", or a lesson worth keeping comes up; act once they agree.
 ---
 
 # Agentfiles
@@ -19,7 +20,7 @@ For one chat, read the user's checkout directly. For a live trial across project
    - **Skill**: a procedure or knowledge needed for some tasks: `skills/<name>/SKILL.md`, its frontmatter `name` equal to the folder name and a `description` saying what it is and when to use it. The name must be unique across everything the user gets; `<me>-<name>` is a safe default.
    - **A line in `agentfiles.txt`**: `use` or `follow` a person, skill, folder or git source; `off` a skill, rule or init script; `keep` a name another tool installs. A git source pins a tag or full commit with `use`; `follow` a branch only when the user asks for it, after naming the risk: whoever pushes to it shapes their agent.
    - **Init script**: setup links can't do, such as installing a plugin or checking that an app installed its skill: `init/<name>.sh`, safe to run again.
-3. **Write it**, then run `bin/sync` in the agentfiles repo. It stops with one line naming any problem; fix that and run it again until it ends with "Synced". When it says "Changed nothing", show the user its summary and `~/.cache/agentfiles/plan.txt`, and help them adjust their `agentfiles.txt`. Run `bin/sync --clean` only when they say so: it moves everything sync didn't make out of their harnesses.
+3. **Write it**, then run `bin/sync` in the agentfiles repo. Fix errors and any header warnings on skills you changed. Rerun until it says "Synced" without those warnings. When it says "Changed nothing", show the user its summary and `~/.cache/agentfiles/plan.txt`, and help them adjust their `agentfiles.txt`. Run `bin/sync --clean` only when they say so: it moves everything sync didn't make out of their harnesses.
 4. **Commit** in the team repo as its rules say for branches, messages and pushing. Where they say nothing: a Conventional Commits message scoped to the folder (`feat(ana): add release-notes skill`), and ask before pushing. A `shared/` change needs the team's agreement: say so.
 5. **Apply the change** as below and tell the user what changed.
 

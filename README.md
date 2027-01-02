@@ -97,6 +97,8 @@ It remembers both, and creates `people/<name>/` with an `agentfiles.txt` listing
 
 Run `bin/sync` after pulling either repo, changing which files you use or editing a rule. Claude Code follows links to rules. Codex, OpenCode and Cursor get copies at sync. Edits inside a linked skill are available on the next file read.
 
+Sync warns about an unquoted colon followed by a space or the end of a value in a skill header. The skill still links, but Cursor in T3 Code can lose its description and offer an explicit-only skill to the model. Quote the whole value, e.g. `description: "Report: a finding."`.
+
 **In an open chat**, the agent may still have the previous text or skill list. The agent making the change checks the installed files and applies it in that chat. In another chat, ask the agent to read the changed rule or `~/.agents/skills/<name>/SKILL.md` if needed. A stale picker can still show a removed name. For automatic discovery in a T3 Cursor thread that stays stale, start a fresh thread.
 
 Or just ask your agent: "make that a skill of mine", "turn off X", "use Ana's review skill". The core `agentfiles` skill knows both repos.
