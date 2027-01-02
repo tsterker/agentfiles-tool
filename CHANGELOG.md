@@ -2,6 +2,14 @@
 
 Each release names its `agentfiles.txt` format. When the format changes, its entry says what a team repo must change; releases that keep the format ask nothing of a team.
 
+## 0.4.1 (format v3)
+
+Team repos need no changes.
+
+- If an enabled skill has a header like `description: Deploy: run the checks`, `bin/sync` warns with the file and line and still links the skill. Quote the whole value so YAML readers can parse it. The built-in `agentfiles` skill's description now parses correctly.
+- The agent editing a skill or rule checks the installed files and applies the change in the current chat. Other open chats may still need to read the updated file.
+- The guidance for writing a rule asks you to say when it applies and what to do. You choose the layout.
+
 ## 0.4.0 (format v3)
 
 Rule files are free-form Markdown. Sync labels each file in combined output and links it directly for Claude Code. Headings and bullet names can repeat.
